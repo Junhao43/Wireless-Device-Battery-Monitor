@@ -113,6 +113,7 @@ mod tests {
         assert!(!st.is_full());
         assert!(st.is_charging());
     }
+
     #[test]
     fn the_owners_frame() {
         let mut r = [
