@@ -14,22 +14,18 @@ use crate::hid::{HidColl, HidDev};
 use crate::util::sleep_ms;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-
 const VID: u16 = 0x248D;
 const PIDS: [(u16, &str); 2] = [(0x5B5E, "USB cable"), (0x5B5F, "2.4 GHz receiver")];
 const KEY: &str = "aula:sc580se";
 const QUERY: [u8; 5] = [0x0C, 0x01, 0x20, 0x00, 0x01];
 
-
 /// The receiver drops a request whose sequence byte equals the one it processed last. Keep the
 /// sequence in 1..=255 and never hand out the same value twice in a row (issue #1349).
 static SEQUENCE: AtomicU8 = AtomicU8::new(0);
 
-
 fn next_sequence(previous: u8) -> u8 {
     if previous == u8::MAX { 1 } else { previous + 1 }
 }
-
 
 fn next_query() -> [u8; 5] {
     let previous = SEQUENCE.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| Some(next_sequence(n))).unwrap();
@@ -38,13 +34,11 @@ fn next_query() -> [u8; 5] {
     query
 }
 
-
 /// (level, state).
 fn parse(r: &[u8]) -> Option<(i32, u8)> {
     (r.len() >= 22 && r[0] == 0x0C && r[2] == 0x20 && r[3] == 0 && r[6] != 0 && &r[8..12] == b"M057" && r[18] <= 100 && r[19] <= 2 && r[21] != 0)
         .then(|| (i32::from(r[18]), r[19]))
 }
-
 
 fn read(c: &HidColl) -> Option<(i32, u8)> {
     let d = HidDev::open(c).or_else(|| HidDev::open_feature_only(c))?;
@@ -56,7 +50,6 @@ fn read(c: &HidColl) -> Option<(i32, u8)> {
         parse(&d.get_feature(0x0C)?)
     })
 }
-
 
 /// Shown level for a reported `(level, state)`.
 /// While charging (`state == 1`) this firmware reports a placeholder `100` within minutes of
@@ -71,6 +64,7 @@ fn shown_level(level: i32, state: u8) -> i32 {
         level
     }
 }
+
 pub fn poll(ctx: &mut PollContext) {
     for (pid, via) in PIDS {
         if ctx.is_claimed(VID, pid) {
@@ -98,7 +92,6 @@ pub fn poll(ctx: &mut PollContext) {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,7 +113,6 @@ mod tests {
         assert!(!st.is_full());
         assert!(st.is_charging());
     }
-
     #[test]
     fn the_owners_frame() {
         let mut r = [
@@ -135,14 +127,12 @@ mod tests {
         assert_eq!(parse(&r), None);
     }
 
-
     #[test]
     fn query_sequence_changes_every_request() {
         assert_eq!(next_sequence(0), 1);
         assert_eq!(next_sequence(1), 2);
         assert_eq!(next_sequence(254), 255);
         assert_eq!(next_sequence(255), 1);
-
 
         let a = next_query();
         let b = next_query();
